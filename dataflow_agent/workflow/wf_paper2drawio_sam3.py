@@ -1052,7 +1052,8 @@ def _sam3_predict_groups(client: Any, image_path: str) -> List[Dict[str, Any]]:
 
         return all_results
     except Exception as e:
-        log.warning(f"[paper2drawio_sam3] SAM3 grouped predict failed: {e}")
+        import traceback
+        log.error(f"[paper2drawio_sam3] SAM3 grouped predict failed: {e}\n{traceback.format_exc()}")
         return []
 
 
@@ -1359,7 +1360,10 @@ def create_paper2drawio_sam3_graph() -> GenericGraphBuilder:
             log.error("[paper2drawio_sam3] SAM3 endpoints not configured")
             state.temp_data["sam3_results"] = []
             return state
+        endpoint = getattr(client, 'base_url', 'unknown')
+        log.info(f"[paper2drawio_sam3] SAM3 calling endpoint: {endpoint}, image: {img_path}")
         results = _sam3_predict_groups(client, img_path)
+        log.info(f"[paper2drawio_sam3] SAM3 returned {len(results)} results")
         state.temp_data["sam3_results"] = results
         try:
             base_dir = Path(_ensure_result_path(state))

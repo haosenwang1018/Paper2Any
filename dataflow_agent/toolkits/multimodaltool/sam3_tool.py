@@ -12,7 +12,10 @@ import numpy as np
 from PIL import Image
 import requests
 
+from dataflow_agent.logger import get_logger
 from dataflow_agent.toolkits.image2drawio import bbox_iou_px
+
+log = get_logger(__name__)
 
 
 class Sam3ServiceClient:
@@ -284,7 +287,9 @@ def run_sam3_predict_runs(
                 epsilon_factor=run.epsilon_factor,
                 min_area=run.min_area,
             )
-        except Exception:
+        except Exception as e:
+            import traceback
+            log.error(f"[run_sam3_predict_runs] group={run.group} predict failed: {e}\n{traceback.format_exc()}")
             continue
         results = resp.get("results", []) or []
         for item in results:

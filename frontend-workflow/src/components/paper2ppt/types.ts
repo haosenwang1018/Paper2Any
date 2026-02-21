@@ -15,7 +15,7 @@ export interface ImageVersion {
   imageUrl: string;
   prompt: string;
   timestamp: number;
-  isCurrentVersion: boolean;
+  isCurrentVersion?: boolean;
 }
 
 export interface GenerateResult {

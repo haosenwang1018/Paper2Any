@@ -6,14 +6,18 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: paper2any-backend
-    ports:
-      - "8000:8000"
+    network_mode: host
     environment:
       - PYTHONUNBUFFERED=1
+      - CUDA_VISIBLE_DEVICES=0
     volumes:
       - ./outputs:/app/outputs
       - ./models:/app/models
       - ./fastapi_app/.env:/app/fastapi_app/.env
+    devices:
+      - /dev/mxcd:/dev/mxcd
+      - /dev/dri/card2:/dev/dri/card2
+      - /dev/dri/renderD129:/dev/dri/renderD129
     restart: unless-stopped
 
   paper2any-frontend:
@@ -28,6 +32,8 @@ services:
     container_name: paper2any-frontend
     ports:
       - "3000:80"
+    extra_hosts:
+      - "paper2any-backend:host-gateway"
     depends_on:
       - paper2any-backend
     restart: unless-stopped

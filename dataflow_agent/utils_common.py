@@ -500,8 +500,6 @@ def build_output_directory(image_path: Path) -> Path:
 import asyncio
 from pathlib import Path
 from PIL import Image
-from mineru_vl_utils import MinerUClient
-
 
 # -----------------------------
 # 工具：相对 bbox → 像素 bbox

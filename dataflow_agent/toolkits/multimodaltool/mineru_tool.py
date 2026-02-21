@@ -25,62 +25,95 @@ import subprocess
 import re
 import random
 from PIL import Image
-from mineru_vl_utils import MinerUClient
+import json as _json
+import httpx
 from dataflow_agent.logger import get_logger
 
 log = get_logger(__name__)
+
+
+def _parse_response(resp_json: dict) -> list:
+    """从 /file_parse 响应中提取 content_list 并解析为 list[dict]。
+
+    响应格式: {"results": {"<filename>": {"content_list": "<json_string>"}}}
+    """
+    results = resp_json.get("results", {})
+    if not results:
+        return []
+    # 取第一个文件的结果（单文件调用）
+    first = next(iter(results.values()))
+    raw = first.get("content_list", "[]")
+    return _json.loads(raw) if isinstance(raw, str) else (raw or [])
+
+
+def _convert_content_list_to_blocks(content_list: list) -> list:
+    """将 /file_parse 返回的 content_list 转为下游期望的 block 格式。"""
+    blocks = []
+    for item in content_list:
+        bbox_raw = item.get("bbox")
+        bbox = [v / 1000.0 for v in bbox_raw] if bbox_raw and len(bbox_raw) == 4 else None
+        raw_type = item.get("type", "text")
+        blk_type = "title" if item.get("text_level") else raw_type
+        text = item.get("text", "")
+        # 表格: content 取 table_body (HTML)；table_caption 单独生成 block
+        if raw_type == "table":
+            content = item.get("table_body", "") or text
+            captions = item.get("table_caption") or []
+            for cap in captions:
+                if cap:
+                    blocks.append({"type": "table_caption", "bbox": bbox, "text": cap, "content": cap})
+        else:
+            content = text
+        blocks.append({"type": blk_type, "bbox": bbox, "text": text, "content": content})
+    return blocks
 
 
 # ---------------------------------------
 # 1. two_step_extract (sync)
 # ---------------------------------------
 def run_two_step_extract(image_path: str, port: int):
-    """同步调用 MinerU two_step_extract，处理单张图片并返回结构化结果。"""
-    image = Image.open(image_path)
-    client = MinerUClient(
-        backend="http-client",
-        server_url=f"http://127.0.0.1:{port}"
-    )
-    return client.two_step_extract(image)
+    """同步调用 MinerU /file_parse，处理单张图片并返回结构化结果。"""
+    with httpx.Client(timeout=120) as client:
+        with open(image_path, "rb") as f:
+            resp = client.post(
+                f"http://127.0.0.1:{port}/file_parse",
+                files={"files": (Path(image_path).name, f)},
+                data={"return_content_list": "true"},
+            )
+        resp.raise_for_status()
+    return _convert_content_list_to_blocks(_parse_response(resp.json()))
 
 
 # ---------------------------------------
 # 2. batch_two_step_extract (sync)
 # ---------------------------------------
 def run_batch_two_step_extract(image_paths: list[str], port: int):
-    """同步批量调用 MinerU two_step_extract，处理多张图片并返回结果列表。"""
-    images = [Image.open(p) for p in image_paths]
-    client = MinerUClient(
-        backend="http-client",
-        server_url=f"http://127.0.0.1:{port}"
-    )
-    return client.batch_two_step_extract(images)
+    """同步批量调用 MinerU /file_parse，处理多张图片并返回结果列表。"""
+    return [run_two_step_extract(p, port) for p in image_paths]
 
 
 # ---------------------------------------
 # 3. aio_two_step_extract (async)
 # ---------------------------------------
 async def run_aio_two_step_extract(image_path: str, port: int):
-    """异步调用 MinerU two_step_extract，处理单张图片并返回结构化结果。"""
-    image = Image.open(image_path)
-    client = MinerUClient(
-        backend="http-client",
-        server_url=f"http://127.0.0.1:{port}"
-    )
-    return await client.aio_two_step_extract(image)
+    """异步调用 MinerU /file_parse，处理单张图片并返回结构化结果。"""
+    async with httpx.AsyncClient(timeout=120) as client:
+        with open(image_path, "rb") as f:
+            resp = await client.post(
+                f"http://127.0.0.1:{port}/file_parse",
+                files={"files": (Path(image_path).name, f)},
+                data={"return_content_list": "true"},
+            )
+        resp.raise_for_status()
+    return _convert_content_list_to_blocks(_parse_response(resp.json()))
 
 
 # ---------------------------------------
 # 4. aio_batch_two_step_extract (async)
 # ---------------------------------------
 async def run_aio_batch_two_step_extract(image_paths: list[str], port: int):
-    """异步批量调用 MinerU two_step_extract，处理多张图片并返回结果列表。"""
-    images = [Image.open(p) for p in image_paths]
-    client = MinerUClient(
-        backend="http-client",
-        server_url=f"http://127.0.0.1:{port}"
-    )
-    return await client.aio_batch_two_step_extract(images)
+    """异步批量调用 MinerU /file_parse，处理多张图片并返回结果列表。"""
+    return [await run_aio_two_step_extract(p, port) for p in image_paths]
 
 
 # ---------------------------------------

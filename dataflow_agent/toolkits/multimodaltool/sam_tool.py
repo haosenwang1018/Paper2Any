@@ -534,6 +534,12 @@ def _build_sam3_image_model(checkpoint: str, device: str = "cuda") -> Any:
     if "device" in sig.parameters:
         kwargs["device"] = device
 
+    if "bpe_path" in sig.parameters and "bpe_path" not in kwargs:
+        import sam3
+        bpe = Path(sam3.__path__[0]) / "assets" / "bpe_simple_vocab_16e6.txt.gz"
+        if bpe.exists():
+            kwargs["bpe_path"] = str(bpe)
+
     if kwargs:
         return build_sam3_image_model(**kwargs)
 
@@ -846,7 +852,8 @@ def run_sam_auto(
             if items:
                 return items
         except Exception as e:
-            log.warning(f"[run_sam_auto] SAM3 prompt segmentation fallback to SAM failed: {e}")
+            import traceback
+            log.warning(f"[run_sam_auto] SAM3 prompt segmentation fallback to SAM failed: {e}\n{traceback.format_exc()}")
 
     model = _get_sam_model(checkpoint=checkpoint)
     # In recent ultralytics versions, SAM models can receive `device` at call time.

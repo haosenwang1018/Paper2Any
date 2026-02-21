@@ -405,7 +405,8 @@ def create_paper2expfigure_graph() -> GenericGraphBuilder:
                     log.warning(f"[mineru_extract] 返回结果不是列表: {type(items)}")
                     
             except Exception as e:
-                log.error(f"[mineru_extract] MinerU 识别失败 (page_{idx}): {e}")
+                import traceback
+                log.error(f"[mineru_extract] MinerU 识别失败 (page_{idx}): {e}\n{traceback.format_exc()}")
         
         # 存储结果
         state.temp_data['mineru_items'] = all_items

@@ -1,17 +1,21 @@
-import { useCallback } from 'react';
-import Particles from '@tsparticles/react';
+import { useState, useEffect } from 'react';
+import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
-import type { Engine } from '@tsparticles/engine';
 
 const ParticleBackground = () => {
-  const particlesInit = useCallback(async (engine: Engine) => {
-    await loadSlim(engine);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    initParticlesEngine(async (engine) => {
+      await loadSlim(engine);
+    }).then(() => setReady(true));
   }, []);
+
+  if (!ready) return null;
 
   return (
     <Particles
       id="tsparticles"
-      init={particlesInit}
       options={{
         background: {
           color: {
@@ -29,7 +33,7 @@ const ParticleBackground = () => {
               enable: true,
               mode: 'repulse',
             },
-            resize: true,
+            resize: { enable: true },
           },
           modes: {
             push: {
@@ -65,17 +69,16 @@ const ParticleBackground = () => {
           number: {
             density: {
               enable: true,
-              area: 800,
+              width: 800,
             },
             value: 80,
           },
           opacity: {
-            value: 0.5,
-            random: true,
+            value: { min: 0.1, max: 0.5 },
             animation: {
               enable: true,
               speed: 1,
-              minimumValue: 0.1,
+              startValue: 'random',
               sync: false,
             },
           },
@@ -83,12 +86,11 @@ const ParticleBackground = () => {
             type: 'circle',
           },
           size: {
-            value: { min: 1, max: 3 },
-            random: true,
+            value: { min: 0.5, max: 3 },
             animation: {
               enable: true,
               speed: 2,
-              minimumValue: 0.5,
+              startValue: 'random',
               sync: false,
             },
           },

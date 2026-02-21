@@ -319,10 +319,10 @@ const KnowledgeBase = () => {
         setMindmapLoading(true);
         setMindmapError(null);
         setMindmapStatus(null);
-        let text = await tryFetch(previewFile.url);
+        let text = await tryFetch(previewFile.url!);
         const isHtml = text.trim().toLowerCase().startsWith('<!doctype html') || text.trim().toLowerCase().startsWith('<html');
         if (isHtml) {
-          const baseUrl = previewFile.url.replace(/\/$/, '');
+          const baseUrl = previewFile.url!.replace(/\/$/, '');
           if (!baseUrl.toLowerCase().endsWith('.mmd') && !baseUrl.toLowerCase().endsWith('.mermaid')) {
             const fallbackUrl = `${baseUrl}/mindmap.mmd`;
             text = await tryFetch(fallbackUrl);
